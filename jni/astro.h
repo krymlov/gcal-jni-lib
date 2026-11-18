@@ -425,6 +425,12 @@ int GetRasi(double SunLongitude, double Ayanamsa);
 
 VCTIME GetNextSankranti( VCTIME startDate, int &zodiac);
 
+// the accurate Sun, delta T and ayanamsa of the sankranti search (astro_sun.cpp)
+double GetSunLongitudeVsop87(double jde);
+double GetDeltaT(double jd);
+double GetAyanamsaPrecise(double jde);
+double GetSankrantiLongitude(double jd);
+
 void MoonCalc(JULIANDATE, MOONDATA &, EARTHDATA);
 
 void calc_horizontal(MOONDATA &, JULIANDATE, double, double);
