@@ -738,7 +738,9 @@ double GetAyanamsa(JULIANDATE jdate)
 /*                                                                   */
 /*    Sun   VSOP87 (Bretagnon & Francou 1988), the Earth series as   */
 /*          truncated in Meeus, Astronomical Algorithms, App. III;   */
-/*          FK5 correction and annual aberration; mean equinox of    */
+/*          FK5 correction (geometric true position without annual   */
+/*          aberration, matching Jagannatha Hora / SEFLG_TRUEPOS);   */
+/*          mean equinox of date, i.e. without nutation, which a     */
 /*          date, i.e. without nutation, which a sidereal longitude  */
 /*          does not contain either; the equinox moved onto the IAU  */
 /*          2006 precession. Within 1" of Swiss Ephemeris 1800-2200  */
@@ -879,10 +881,10 @@ double GetSunLongitudeVsop87(double jde)
 		+ tau*(vsop87_sum(vsop_R3, VSOP87_COUNT(vsop_R3), tau)
 		+ tau* vsop87_sum(vsop_R4, VSOP87_COUNT(vsop_R4), tau))));
 
-	// heliocentric Earth -> geocentric Sun, VSOP87 dynamical frame -> FK5,
-	// then the annual aberration (light time included)
+	// heliocentric Earth -> geocentric Sun, VSOP87 dynamical frame -> FK5.
+	// Geometric true position (without annual aberration, matching Jagannatha Hora / SEFLG_TRUEPOS):
 	double lon = L * 1.0e-8 * 180.0 / pi + 180.0;
-	lon += (-0.09033 - 20.4898 / (R * 1.0e-8)) / 3600.0;
+	lon += -0.09033 / 3600.0;
 	// VSOP87's equinox of date moves with the IAU 1976 precession (5029.0966"/cy);
 	// GetAyanamsaPrecise and Swiss Ephemeris use IAU 2006 (5028.796195"/cy). Without
 	// this the sidereal Sun drifts by 0.3" (7 s) a century.
