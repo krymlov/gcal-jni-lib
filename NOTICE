@@ -1,0 +1,12 @@
+gcal-jni-lib
+Copyright (C) 2022-2026 the gcal-jni-lib authors (see the git history).
+
+Licensed under the GNU Affero General Public License, version 3 or (at your option)
+any later version (see LICENSE). SPDX-License-Identifier: AGPL-3.0-or-later
+Source code: https://github.com/krymlov/gcal-jni-lib
+
+Based on GCal (Gaurabda Calendar) by Gopalapriya das, http://gopal.home.sk/gcal/index.html.
+The GCal code keeps its author's copyright and stays under the GNU General Public License,
+version 3 (see LICENSE-GPL-3.0), under which this project distributed it until 2026-12-07.
+Section 13 of the GNU GPL v3 allows combining it with work under the GNU AGPL v3;
+the work as a whole is distributed under the GNU AGPL.
