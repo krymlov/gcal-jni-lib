@@ -17,3 +17,4 @@ local.properties
 /obj
 /cmake-build-debug
 /cmake-build-release
+/build-test
