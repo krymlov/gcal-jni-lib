@@ -291,7 +291,10 @@ double SunGetMeanLong(int year, int month, int day)
 double SunGetPerigee(int year, int month, int day)
 {
 	static double sun_4_row[] = {251.97,258.85,265.73,272.61,279.49
-		,286.37,293.25,300.14,307.02,313.90};
+		,286.37,293.25,300.14,307.02,313.90
+		// for the years 4000-4399, the row continued by its step: a query is asked up to the
+		// year 3999, but the calculation looks ahead of its last day
+		,320.78};
 	static double sun_4_col[] = {-002.58,-000.86,000.86,002.58 };
 	static double sun_5_row[] = {-000.83,-000.76,-000.69,-000.62,
 		-000.55,-000.48,-000.41,-000.34,

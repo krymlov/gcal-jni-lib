@@ -16,10 +16,9 @@
  * queries, other dates and counts), not timed and not used for training, and
  * prints only its checksum.
  *
- * Every response must stay under the 64 KB of the library's output buffer
- * (XMLOut in astro_w.cpp, a deliberate limit): q=calendar is asked one month at
- * a time, q=gcalendar (a whole Gaurabda year) is not asked; nor is q=appday,
- * which returns the buffer of a TString already destroyed.
+ * q=gcalendar (a whole Gaurabda year) and q=appday are not in the workload: older
+ * DLLs crash on the first (their output buffer was 64 KB) and return freed memory
+ * for the second. Left out, so that the checksums compare with those DLLs.
  *
  * The class is org.gaurabda.GCalManager, so that the JNI name of the library
  * resolves. Run in source-file mode (JDK 11+), nothing to compile. ASCII only.

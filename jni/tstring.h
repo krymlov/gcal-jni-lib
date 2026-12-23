@@ -15,6 +15,7 @@
 #include "platform.h"
 // PORTABLE
 
+#define TEXT_BUFFER_BIG_SIZE 2048
 char * AvcGetTextBufferBig(void);
 
 int toupp(int);
@@ -434,7 +435,7 @@ public:
 		va_list argp;
 		// obtain formatted message with arguments and push them into buffer
 		va_start(argp, cMessageFormat);
-		vsprintf(pp, cMessageFormat, argp);
+		vsnprintf(pp, TEXT_BUFFER_BIG_SIZE, cMessageFormat, argp);
 		va_end(argp);
 		(*this) = pp;
 		return;

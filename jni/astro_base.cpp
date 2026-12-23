@@ -181,6 +181,10 @@ int GetMonthMaxDays(int year, int month)
 	int m_months_ovr[13] = { 0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; 
 	int m_months[13] = { 0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; 
 
+	// the date of a tithi or a masa that was not found has the month -1
+	if (month < 0 || month > 12)
+		return 0;
+
 	if (IsLeapYear(year))
 		return m_months_ovr[month];
 	else
@@ -390,6 +394,10 @@ int VCTIME::GetMonthMaxDays(int year, int month)
 {
 	int m_months_ovr[13] = { 0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; 
 	int m_months[13] = { 0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; 
+
+	// the date of a tithi or a masa that was not found has the month -1
+	if (month < 0 || month > 12)
+		return 0;
 
 	if (IsLeapYear(year))
 		return m_months_ovr[month];

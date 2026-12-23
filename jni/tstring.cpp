@@ -15,7 +15,7 @@ int toupp(int i)
 
 char * AvcGetTextBufferBig(void)
 {
-	static char szBuffer[2048];
+	static char szBuffer[TEXT_BUFFER_BIG_SIZE];
 	
 	return szBuffer;
 }

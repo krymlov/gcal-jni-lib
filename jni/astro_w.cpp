@@ -5,7 +5,91 @@
 #include "stdlib.h"
 
 // PORTABLE
-char XMLOut[64 * 1024];
+
+// The text of the answer. It grows as needed: a month of q=calendar takes about 17 KB, a whole
+// Gaurabda year (q=gcalendar) about 200 KB. The memory is kept for the next query. strcpy() and
+// strcat() are overloaded for it, so the functions below read as if it were a plain array.
+class TXmlBuffer
+{
+	char * m_pData;
+	size_t m_nSize;
+	size_t m_nLength;
+	bool m_bFailed;
+
+public:
+	TXmlBuffer() : m_pData(NULL), m_nSize(0), m_nLength(0), m_bFailed(false) {}
+	~TXmlBuffer() { free(m_pData); }
+
+	void Empty()
+	{
+		m_nLength = 0;
+		m_bFailed = false;
+	}
+	void Append(const char * str)
+	{
+		size_t len = strlen(str);
+		if (m_bFailed)
+			return;
+		if (m_nLength + len + 1 > m_nSize)
+		{
+			size_t nSize = m_nSize ? m_nSize : 32 * 1024;
+			while (nSize < m_nLength + len + 1)
+				nSize *= 2;
+			char * p = (char *)realloc(m_pData, nSize);
+			if (p == NULL)
+			{
+				m_bFailed = true;
+				return;
+			}
+			m_pData = p;
+			m_nSize = nSize;
+		}
+		memcpy(m_pData + m_nLength, str, len + 1);
+		m_nLength += len;
+	}
+	// NULL when there was not enough memory: no answer instead of a part of it
+	operator const char *() const { return m_bFailed ? NULL : m_pData; }
+
+private:
+	TXmlBuffer(const TXmlBuffer &);
+	TXmlBuffer & operator=(const TXmlBuffer &);
+};
+
+static TXmlBuffer XMLOut;
+
+static inline void strcat(TXmlBuffer & buff, const char * str)
+{
+	buff.Append(str);
+}
+
+static inline void strcpy(TXmlBuffer & buff, const char * str)
+{
+	buff.Empty();
+	buff.Append(str);
+}
+
+// text from the query as the value of an attribute
+static void FormatInputEscaped(const char * str)
+{
+	char s[2] = {0, 0};
+
+	for (; *str; str++)
+	{
+		switch (*str)
+		{
+		case '&': strcat(XMLOut, "&amp;"); break;
+		case '<': strcat(XMLOut, "&lt;"); break;
+		case '>': strcat(XMLOut, "&gt;"); break;
+		case '"': strcat(XMLOut, "&quot;"); break;
+		default:
+			// XML does not allow the control characters
+			s[0] = (*str > 0 && *str < 32) ? ' ' : *str;
+			strcat(XMLOut, s);
+			break;
+		}
+	}
+}
+
 int AvcMasaToComboMasa(int nMasa);
 
 const char* WriteXML_FirstDay_Year(FILE * fout, CLocation & loc, VCTIME vcStart)
@@ -65,9 +149,9 @@ const char* WriteXML_Sankrantis(FILE * fout, CLocation & loc, VCTIME vcStart, VC
 	FormatInput(loc.m_fTimezone);
 	strcat(XMLOut,"\" />\n");
 	strcat(XMLOut,"\t\t<arg name=\"location\" val=\""); 
-	FormatInput(loc.m_strCity);
+	FormatInputEscaped(loc.m_strCity);
 	strcat(XMLOut," "); 
-	FormatInput(loc.m_strCountry);
+	FormatInputEscaped(loc.m_strCountry);
 	strcat(XMLOut,"\" />\n");
 	strcat(XMLOut,"\t\t<arg name=\"startdate\" val=\"");
 	FormatInput(vcStart);
@@ -409,7 +493,9 @@ const char* WriteCalendarXml(TResultCalendar &daybuff, FILE * fout)
 		date.NextDay();
 	}
 
-	strcat(XMLOut, "\t</masa>\n");
+	// with no days no <masa> was opened
+	if (nPrevMasa != -1)
+		strcat(XMLOut, "\t</masa>\n");
 	strcat(XMLOut, "</result>\n");
 	strcat(XMLOut,"</xml>\n");	
 	
@@ -488,6 +574,16 @@ const char* WriteXML_Naksatra(FILE * fout, CLocation &loc, VCTIME vc, int nDaysC
 	strcat(XMLOut,"\t</result>\n");
 	strcat(XMLOut,"</xml>\n");
 	
+	return XMLOut;
+}
+
+const char* WriteXML_AppDay(TResultApp &app)
+{
+	TString str;
+
+	FormatAppDayXML(app, str);
+	strcpy(XMLOut, str);
+
 	return XMLOut;
 }
 
@@ -599,7 +695,7 @@ const char* WriteXML_MasaStart(FILE * fout, CLocation &loc, VCTIME vc, int nPaks
 	char szLoc[64];
 	sprintf(szLoc, "%f %f", earth.longitude_deg, earth.latitude_deg);
 
-	sprintf(XMLOut, "<xml>\n\t<request name=\"FirstMasaDay\" version=\"%s\">\n" 
+	str.Format("<xml>\n\t<request name=\"FirstMasaDay\" version=\"%s\">\n" 
 		"\t\t<arg name=\"longitude\" val=\"%f\" />\n"
 		"\t\t<arg name=\"latitude\" val=\"%f\" />\n"
 		"\t\t<arg name=\"year\" val=\"%d\" />\n"
@@ -624,6 +720,7 @@ const char* WriteXML_MasaStart(FILE * fout, CLocation &loc, VCTIME vc, int nPaks
 		vcStart.dayOfWeek, gstr[vcStart.dayOfWeek].c_str(), vcStart.year, vcStart.month,
 		vcStart.day, vcStart.dayOfWeek, AvcMasaToComboMasa(va.masa), GetMasaName(va.masa),
 		va.gyear);
+	strcpy(XMLOut, str);
 
 	return XMLOut;
 }
@@ -705,6 +802,9 @@ const char* WriteXML_GaurabdaTithi(FILE * fout, CLocation &loc, VATIME vaStart, 
 	for(; A <= B; A++)
 	{
 		vcs = CalcTithiEnd(A, gmasa, gpaksa, gtithi, earth, vce);
+		// no such masa in this year: Purusottama-adhika comes once in two or three years
+		if (vcs.month < 1)
+			continue;
 		if (gyearA > 1500)
 		{
 			if ((vcs.year < gyearA) || (vcs.year > gyearB))
@@ -838,6 +938,9 @@ const char* WriteXML_GaurabdaNextTithi(FILE * fout, CLocation &loc, VCTIME vcSta
 	for(A = 0; A <= 3; A++)
 	{
 		vcs = CalcTithiEndEx(vcStart, 0, gmasa, gpaksa, gtithi, earth, vce);
+		// no such masa within a year
+		if (vcs.month < 1)
+			break;
 		if (!vcs.IsBeforeThis(today))
 		{
 			oTithi = gpaksa*15 + gtithi;
